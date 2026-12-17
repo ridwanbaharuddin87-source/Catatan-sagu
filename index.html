@@ -1,0 +1,570 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Catatan batang sagu</title>
+<style>
+/* Layout: halaman buku kas. Total besar di atas, form isi cepat, lalu tabel bergaris seperti buku tulis. */
+:root {
+  --bg: #f1f5fa;
+  --surface: #ffffff;
+  --fg: #14213d;
+  --muted: #5a6b85;
+  --line: #d3deec;
+  --accent: #1d4ed8;
+  --accent-fg: #ffffff;
+  --accent-soft: #e3ecfd;
+  --danger: #b42318;
+  --font-head: system-ui, "Segoe UI", Roboto, sans-serif;
+  --font-body: system-ui, "Segoe UI", Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d1525;
+    --surface: #152039;
+    --fg: #e6edf8;
+    --muted: #93a4c0;
+    --line: #27354f;
+    --accent: #7aa7ff;
+    --accent-fg: #0b1220;
+    --accent-soft: #1b2b4d;
+    --danger: #ff8f85;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0d1525;
+  --surface: #152039;
+  --fg: #e6edf8;
+  --muted: #93a4c0;
+  --line: #27354f;
+  --accent: #7aa7ff;
+  --accent-fg: #0b1220;
+  --accent-soft: #1b2b4d;
+  --danger: #ff8f85;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.45;
+  padding-block: 20px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+h1 { font-family: var(--font-head); font-size: 1.5rem; margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+.top { display: flex; flex-direction: column; gap: 4px; }
+.sub { color: var(--muted); margin: 0; font-size: 0.9rem; }
+
+.tabs { display: flex; gap: 4px; background: var(--accent-soft); padding: 4px; border-radius: 10px; }
+.tab {
+  flex: 1; border: 0; background: transparent; color: var(--muted);
+  font: 600 0.95rem var(--font-body); padding: 10px 8px; border-radius: 7px; cursor: pointer;
+}
+.tab[aria-selected="true"] { background: var(--surface); color: var(--accent); box-shadow: 0 1px 2px rgba(20,33,61,.15); }
+.tab:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.total {
+  background: var(--accent); color: var(--accent-fg);
+  border-radius: 12px; padding: 16px 18px;
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+}
+.total .lbl { font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.85; }
+.total .num { font-family: var(--font-head); font-weight: 700; font-size: 3rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.total .meta { text-align: right; font-size: 0.85rem; opacity: 0.9; }
+.total select {
+  margin-top: 4px; background: transparent; color: inherit; border: 1px solid currentColor;
+  border-radius: 8px; padding: 6px 8px; font: 500 0.9rem var(--font-body);
+}
+.total select option { color: #14213d; background: #fff; }
+
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.field.wide { grid-column: 1 / -1; }
+label { font-size: 0.78rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+input, select.ctl {
+  width: 100%; min-width: 0; padding: 11px 12px; font: 400 1rem var(--font-body);
+  color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 8px;
+}
+input.big { font-family: var(--font-head); font-weight: 700; font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+.actions { grid-column: 1 / -1; display: flex; gap: 8px; }
+.btn {
+  border: 0; border-radius: 8px; padding: 12px 18px; font: 600 1rem var(--font-body);
+  background: var(--accent); color: var(--accent-fg); cursor: pointer; flex: 1;
+}
+.btn.ghost { background: transparent; color: var(--muted); border: 1px solid var(--line); flex: 0 0 auto; }
+
+.sheet { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+table { width: 100%; border-collapse: collapse; min-width: 520px; font-variant-numeric: tabular-nums; }
+th {
+  text-align: left; font-size: 0.74rem; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--muted); padding: 10px 12px; border-bottom: 2px solid var(--line); background: var(--accent-soft);
+}
+td { padding: 11px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+td.num, th.num { text-align: right; }
+td.tgl { white-space: nowrap; font-family: var(--font-head); font-weight: 700; }
+td.tgl small { font-family: var(--font-body); font-weight: 400; color: var(--muted); margin-left: 4px; }
+td.jml { font-family: var(--font-head); font-weight: 700; font-size: 1.1rem; }
+td.act { white-space: nowrap; text-align: right; }
+tfoot td { border-bottom: 0; background: var(--accent-soft); font-family: var(--font-head); font-weight: 700; }
+.mini {
+  border: 1px solid var(--line); background: transparent; color: var(--muted);
+  border-radius: 6px; padding: 5px 9px; font: 500 0.82rem var(--font-body); cursor: pointer;
+}
+.mini.danger { color: var(--danger); border-color: var(--danger); }
+.empty { padding: 28px 16px; text-align: center; color: var(--muted); }
+.status { font-size: 0.85rem; color: var(--muted); margin: 0; }
+.status.warn { color: var(--danger); }
+[hidden] { display: none !important; }
+@media (max-width: 420px) {
+  .total .num { font-size: 2.5rem; }
+  .total .meta { text-align: left; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>Catatan batang sagu</h1>
+    <p class="sub">Isi catatan harian. Total jumlah dihitung otomatis.</p>
+  </header>
+
+  <div class="tabs" role="tablist" aria-label="Pilih catatan">
+    <button class="tab" role="tab" id="tab-batang" aria-selected="true" aria-controls="panel-batang">Batang sagu</button>
+    <button class="tab" role="tab" id="tab-kilang" aria-selected="false" aria-controls="panel-kilang">Kilang sagu</button>
+  </div>
+
+  <p class="status" id="status" hidden></p>
+
+  <section id="panel-batang" role="tabpanel" aria-labelledby="tab-batang" style="display:flex;flex-direction:column;gap:16px">
+    <div class="total">
+      <div>
+        <div class="lbl">Total batang</div>
+        <div class="num" id="total">0</div>
+      </div>
+      <div class="meta">
+        <div id="count">0 catatan</div>
+        <label for="bulan" style="color:inherit;opacity:.85">Bulan</label><br>
+        <select id="bulan"></select>
+      </div>
+    </div>
+
+    <form class="card" id="form-batang" autocomplete="off">
+      <div class="field">
+        <label for="b-tgl">Tgl</label>
+        <input type="date" id="b-tgl" required>
+      </div>
+      <div class="field">
+        <label for="b-jml">Jumlah</label>
+        <input type="number" id="b-jml" class="big" inputmode="numeric" min="0" step="1" placeholder="0" required>
+      </div>
+      <div class="field wide">
+        <label for="b-ket">Keterangan</label>
+        <input type="text" id="b-ket" placeholder="Misalnya nama pemilik kebun atau asal batang">
+      </div>
+      <div class="field wide">
+        <label for="b-bongkar">Bongkar</label>
+        <input type="text" id="b-bongkar" placeholder="Tempat atau catatan bongkar">
+      </div>
+      <div class="actions">
+        <button type="submit" class="btn" id="b-submit">Tambah catatan</button>
+        <button type="button" class="btn ghost" id="b-cancel" hidden>Batal</button>
+      </div>
+    </form>
+
+    <div class="sheet">
+      <table>
+        <thead>
+          <tr><th>Tgl</th><th>Keterangan</th><th class="num">Jumlah</th><th>Bongkar</th><th></th></tr>
+        </thead>
+        <tbody id="b-body"></tbody>
+        <tfoot id="b-foot"></tfoot>
+      </table>
+      <div class="empty" id="b-empty" hidden>Belum ada catatan di bulan ini. Isi form di atas untuk menambah yang pertama.</div>
+    </div>
+
+    <div class="card" style="display:flex;flex-direction:column;gap:10px">
+      <label style="margin:0">Cadangan catatan</label>
+      <p class="sub" style="margin:0">Catatan hanya tersimpan di HP ini. Buat cadangan secara berkala agar aman jika data browser terhapus.</p>
+      <div class="actions" style="grid-column:auto">
+        <button type="button" class="btn" id="btn-backup">Buat cadangan</button>
+        <button type="button" class="btn ghost" id="btn-restore">Pulihkan</button>
+      </div>
+      <input type="file" id="file-restore" accept="application/json,.json" hidden>
+    </div>
+  </section>
+
+  <section id="panel-kilang" role="tabpanel" aria-labelledby="tab-kilang" hidden style="flex-direction:column;gap:16px">
+    <form class="card" id="form-kilang" autocomplete="off">
+      <div class="field">
+        <label for="k-tgl">Tanggal</label>
+        <input type="date" id="k-tgl" required>
+      </div>
+      <div class="field wide">
+        <label for="k-ket">Keterangan</label>
+        <input type="text" id="k-ket" placeholder="Catatan kilang hari ini" required>
+      </div>
+      <div class="actions">
+        <button type="submit" class="btn" id="k-submit">Tambah catatan</button>
+        <button type="button" class="btn ghost" id="k-cancel" hidden>Batal</button>
+      </div>
+    </form>
+    <div class="sheet">
+      <table>
+        <thead><tr><th>Tanggal</th><th>Keterangan</th><th></th></tr></thead>
+        <tbody id="k-body"></tbody>
+      </table>
+      <div class="empty" id="k-empty" hidden>Belum ada catatan kilang.</div>
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var BULAN = ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
+  var BULAN_PANJANG = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
+  var data = { batang: [], kilang: [] };
+  var dbh = null;
+  var mode = "pending";
+  var editing = { batang: null, kilang: null };
+  var pendingDelete = null;
+  var bulanPilih = null;
+  var firstLoad = { batang: true, kilang: true };
+  var loadTimer = null;
+
+  function todayStr() {
+    var d = new Date();
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+  function parts(s) { var p = String(s || "").split("-"); return { y: +p[0], m: +p[1], d: +p[2] }; }
+  function fmtNum(n) { return Number(n || 0).toLocaleString("id-ID"); }
+  function newId() { return "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function showStatus(text, warn) {
+    var el = $("status");
+    el.textContent = text || "";
+    el.hidden = !text;
+    el.className = "status" + (warn ? " warn" : "");
+  }
+  function cmp(a, b) {
+    if (a.tgl !== b.tgl) return a.tgl < b.tgl ? -1 : 1;
+    return (a.created || 0) - (b.created || 0);
+  }
+
+  /* ---------- penyimpanan ---------- */
+  function lsLoad(col) {
+    try { return JSON.parse(localStorage.getItem("sagu:" + col) || "[]"); } catch (e) { return []; }
+  }
+  function lsSave(col) {
+    try { localStorage.setItem("sagu:" + col, JSON.stringify(data[col])); } catch (e) {}
+  }
+  function save(col, id, obj) {
+    if (dbh) {
+      return dbh.doc(col + "/" + id).set(obj).catch(function () {
+        showStatus("Catatan belum tersimpan. Coba lagi sebentar.", true);
+      });
+    }
+    var rows = data[col].filter(function (r) { return r.id !== id; });
+    rows.push(Object.assign({ id: id }, obj));
+    data[col] = rows;
+    lsSave(col);
+    render();
+    return Promise.resolve();
+  }
+  function remove(col, id) {
+    if (dbh) {
+      return dbh.doc(col + "/" + id).delete().catch(function () {
+        showStatus("Catatan belum terhapus. Coba lagi sebentar.", true);
+      });
+    }
+    data[col] = data[col].filter(function (r) { return r.id !== id; });
+    lsSave(col);
+    render();
+    return Promise.resolve();
+  }
+  function subscribe(col) {
+    dbh.collection(col).onSnapshot(function (snap) {
+      data[col] = snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
+      if (!snap.metadata.fromCache && loadTimer) { clearTimeout(loadTimer); loadTimer = null; showStatus(""); }
+      render();
+    }, function () {
+      showStatus("Data tidak bisa dimuat sekarang. Muat ulang halaman nanti.", true);
+    });
+  }
+  async function init() {
+    try {
+      dbh = null;
+    } catch (e) { dbh = null; }
+    if (dbh) {
+      mode = "db";
+      loadTimer = setTimeout(function () {
+        showStatus("Data belum bisa dijangkau. Yang tampil mungkin belum yang terbaru.", true);
+      }, 10000);
+      subscribe("batang");
+      subscribe("kilang");
+    } else {
+      mode = "local";
+      data.batang = lsLoad("batang");
+      data.kilang = lsLoad("kilang");
+      
+      render();
+    }
+  }
+
+  /* ---------- tampilan ---------- */
+  function td(text, cls) {
+    var c = document.createElement("td");
+    if (cls) c.className = cls;
+    c.textContent = text;
+    return c;
+  }
+  function tglCell(s) {
+    var p = parts(s);
+    var c = document.createElement("td");
+    c.className = "tgl";
+    c.textContent = String(p.d || "");
+    var sm = document.createElement("small");
+    sm.textContent = BULAN[p.m - 1] || "";
+    c.appendChild(sm);
+    return c;
+  }
+  function actCell(col, row) {
+    var c = document.createElement("td");
+    c.className = "act";
+    var ub = document.createElement("button");
+    ub.type = "button"; ub.className = "mini"; ub.textContent = "Ubah";
+    ub.addEventListener("click", function () { startEdit(col, row); });
+    var hb = document.createElement("button");
+    hb.type = "button"; hb.className = "mini";
+    hb.style.marginLeft = "6px";
+    var key = col + ":" + row.id;
+    if (pendingDelete === key) { hb.classList.add("danger"); hb.textContent = "Yakin hapus?"; }
+    else hb.textContent = "Hapus";
+    hb.addEventListener("click", function () {
+      if (pendingDelete === key) { pendingDelete = null; remove(col, row.id); }
+      else {
+        pendingDelete = key; render();
+        setTimeout(function () { if (pendingDelete === key) { pendingDelete = null; render(); } }, 4000);
+      }
+    });
+    c.appendChild(ub); c.appendChild(hb);
+    return c;
+  }
+
+  function monthKey(s) { var p = parts(s); return p.y + "-" + String(p.m).padStart(2, "0"); }
+  function buildMonths() {
+    var set = {};
+    data.batang.forEach(function (r) { if (r.tgl) set[monthKey(r.tgl)] = true; });
+    var keys = Object.keys(set).sort().reverse();
+    if (bulanPilih === null) bulanPilih = keys.length ? keys[0] : "all";
+    var sel = $("bulan");
+    sel.textContent = "";
+    var all = document.createElement("option");
+    all.value = "all"; all.textContent = "Semua bulan";
+    sel.appendChild(all);
+    keys.forEach(function (k) {
+      var o = document.createElement("option");
+      var p = k.split("-");
+      o.value = k; o.textContent = BULAN_PANJANG[+p[1] - 1] + " " + p[0];
+      sel.appendChild(o);
+    });
+    if (bulanPilih !== "all" && !set[bulanPilih]) bulanPilih = "all";
+    sel.value = bulanPilih;
+  }
+
+  function renderBatang() {
+    buildMonths();
+    var rows = data.batang.filter(function (r) { return bulanPilih === "all" || monthKey(r.tgl) === bulanPilih; }).sort(cmp);
+    var body = $("b-body");
+    body.textContent = "";
+    var total = 0;
+    rows.forEach(function (r) {
+      total += Number(r.jumlah) || 0;
+      var tr = document.createElement("tr");
+      tr.appendChild(tglCell(r.tgl));
+      tr.appendChild(td(r.ket || "-"));
+      tr.appendChild(td(fmtNum(r.jumlah), "num jml"));
+      tr.appendChild(td(r.bongkar || "-"));
+      tr.appendChild(actCell("batang", r));
+      body.appendChild(tr);
+    });
+    var foot = $("b-foot");
+    foot.textContent = "";
+    if (rows.length) {
+      var ft = document.createElement("tr");
+      ft.appendChild(td("TOTAL", ""));
+      ft.appendChild(td(""));
+      ft.appendChild(td(fmtNum(total), "num"));
+      ft.appendChild(td(""));
+      ft.appendChild(td(""));
+      foot.appendChild(ft);
+    }
+    $("b-empty").hidden = rows.length > 0;
+    $("total").textContent = fmtNum(total);
+    $("count").textContent = rows.length + " catatan";
+  }
+
+  function renderKilang() {
+    var rows = data.kilang.slice().sort(cmp);
+    var body = $("k-body");
+    body.textContent = "";
+    rows.forEach(function (r) {
+      var tr = document.createElement("tr");
+      tr.appendChild(tglCell(r.tgl));
+      tr.appendChild(td(r.ket || "-"));
+      tr.appendChild(actCell("kilang", r));
+      body.appendChild(tr);
+    });
+    $("k-empty").hidden = rows.length > 0;
+  }
+  function render() { renderBatang(); renderKilang(); }
+
+  /* ---------- form ---------- */
+  function resetBatang() {
+    editing.batang = null;
+    $("form-batang").reset();
+    $("b-tgl").value = todayStr();
+    $("b-submit").textContent = "Tambah catatan";
+    $("b-cancel").hidden = true;
+  }
+  function resetKilang() {
+    editing.kilang = null;
+    $("form-kilang").reset();
+    $("k-tgl").value = todayStr();
+    $("k-submit").textContent = "Tambah catatan";
+    $("k-cancel").hidden = true;
+  }
+  function startEdit(col, row) {
+    editing[col] = row;
+    if (col === "batang") {
+      $("b-tgl").value = row.tgl || todayStr();
+      $("b-jml").value = row.jumlah;
+      $("b-ket").value = row.ket || "";
+      $("b-bongkar").value = row.bongkar || "";
+      $("b-submit").textContent = "Simpan perubahan";
+      $("b-cancel").hidden = false;
+      $("form-batang").scrollIntoView({ behavior: "smooth", block: "center" });
+    } else {
+      $("k-tgl").value = row.tgl || todayStr();
+      $("k-ket").value = row.ket || "";
+      $("k-submit").textContent = "Simpan perubahan";
+      $("k-cancel").hidden = false;
+      $("form-kilang").scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }
+
+  $("form-batang").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var jml = Number($("b-jml").value);
+    if (!$("b-tgl").value || !isFinite(jml)) return;
+    var old = editing.batang;
+    var id = old ? old.id : newId();
+    var obj = {
+      tgl: $("b-tgl").value,
+      ket: $("b-ket").value.trim(),
+      jumlah: jml,
+      bongkar: $("b-bongkar").value.trim(),
+      created: old && old.created ? old.created : Date.now()
+    };
+    bulanPilih = monthKey(obj.tgl);
+    save("batang", id, obj);
+    resetBatang();
+  });
+  $("form-kilang").addEventListener("submit", function (e) {
+    e.preventDefault();
+    if (!$("k-tgl").value || !$("k-ket").value.trim()) return;
+    var old = editing.kilang;
+    var id = old ? old.id : newId();
+    save("kilang", id, {
+      tgl: $("k-tgl").value,
+      ket: $("k-ket").value.trim(),
+      created: old && old.created ? old.created : Date.now()
+    });
+    resetKilang();
+  });
+  $("b-cancel").addEventListener("click", resetBatang);
+  $("k-cancel").addEventListener("click", resetKilang);
+  $("bulan").addEventListener("change", function () { bulanPilih = $("bulan").value; render(); });
+
+  function selectTab(name) {
+    ["batang", "kilang"].forEach(function (n) {
+      var on = n === name;
+      $("tab-" + n).setAttribute("aria-selected", on ? "true" : "false");
+      var p = $("panel-" + n);
+      p.hidden = !on;
+      p.style.display = on ? "flex" : "none";
+    });
+  }
+  $("tab-batang").addEventListener("click", function () { selectTab("batang"); });
+  $("tab-kilang").addEventListener("click", function () { selectTab("kilang"); });
+
+
+  /* isi awal dari foto buku, hanya saat pertama kali dibuka */
+  try {
+    if (localStorage.getItem("sagu:batang") === null) {
+      localStorage.setItem("sagu:batang", JSON.stringify([
+        { id: "r-contoh-1", tgl: "2026-12-01", ket: "", jumlah: 40, bongkar: "", created: 1796083200000 },
+        { id: "r-contoh-2", tgl: "2026-12-01", ket: "", jumlah: 35, bongkar: "", created: 1796083260000 }
+      ]));
+    }
+  } catch (e) {}
+
+  /* cadangan dan pemulihan */
+  $("btn-backup").addEventListener("click", async function () {
+    var text = JSON.stringify({ batang: data.batang, kilang: data.kilang }, null, 2);
+    var name = "cadangan-catatan-sagu-" + todayStr() + ".json";
+    var P = window.Capacitor && window.Capacitor.Plugins;
+    if (P && P.Filesystem && P.Share) {
+      try {
+        var w = await P.Filesystem.writeFile({ path: name, data: text, directory: "CACHE", encoding: "utf8" });
+        await P.Share.share({ title: "Cadangan catatan sagu", url: w.uri, dialogTitle: "Simpan cadangan" });
+        showStatus("Pilih tempat untuk menyimpan file cadangan, misalnya Drive atau WhatsApp.");
+      } catch (e) {
+        if (!/cancel/i.test(String((e && e.message) || e))) showStatus("Cadangan gagal dibuat.", true);
+      }
+      return;
+    }
+    var blob = new Blob([text], { type: "application/json" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+    showStatus("File cadangan dibuat. Cek folder Unduhan.");
+  });
+  $("btn-restore").addEventListener("click", function () { $("file-restore").click(); });
+  $("file-restore").addEventListener("change", function () {
+    var f = $("file-restore").files[0];
+    if (!f) return;
+    var fr = new FileReader();
+    fr.onload = function () {
+      try {
+        var j = JSON.parse(fr.result);
+        if (!Array.isArray(j.batang) || !Array.isArray(j.kilang)) throw new Error("format");
+        data.batang = j.batang; data.kilang = j.kilang;
+        lsSave("batang"); lsSave("kilang");
+        bulanPilih = null;
+        render();
+        showStatus("Catatan berhasil dipulihkan dari cadangan.");
+      } catch (e) { showStatus("File cadangan tidak bisa dibaca.", true); }
+      $("file-restore").value = "";
+    };
+    fr.readAsText(f);
+  });
+
+  resetBatang();
+  resetKilang();
+  selectTab("batang");
+  render();
+  init();
+})();
+</script>
+</body>
+</html>
