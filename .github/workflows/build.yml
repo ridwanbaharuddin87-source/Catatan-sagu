@@ -32,6 +32,17 @@ jobs:
           npx cap add android
           npx cap sync android
 
+      - name: Buat ikon dan layar pembuka dari logo
+        run: |
+          mkdir -p assets
+          cp icon-only.png icon-foreground.png icon-background.png splash.png assets/
+          npx capacitor-assets generate --android
+
+      - name: Pakai kunci tanda tangan tetap
+        run: |
+          mkdir -p ~/.android
+          cp debug.keystore ~/.android/debug.keystore
+
       - name: Bangun APK
         run: |
           cd android
